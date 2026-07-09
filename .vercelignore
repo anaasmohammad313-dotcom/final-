@@ -1,0 +1,9 @@
+# Ignore the original zip upload
+zipFile.zip
+
+# Replit internals
+.replit
+replit.nix
+.cache
+.local
+.agents

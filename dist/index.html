@@ -1,0 +1,1317 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0a0a" />
+    <title>CRUST – The Street Food | Premium QR Ordering</title>
+    <meta name="description" content="Scan, browse and order from CRUST – The Street Food. Pocket friendly bites with flavorful delights." />
+
+    <!-- Warm up Supabase connection before React starts -->
+    <link rel="preconnect" href="https://wuzvqdpasuaivrwychfe.supabase.co" crossorigin />
+    <link rel="dns-prefetch" href="https://wuzvqdpasuaivrwychfe.supabase.co" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet" />
+    <script type="module" crossorigin src="/assets/index-BXUN4OfM.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-BOUOzhJf.css">
+
+    <style>
+      /* ── Revenue cards ─────────────────────────────── */
+      #crust-rev-grid { display:grid; gap:16px; grid-template-columns:repeat(2,1fr); }
+      @media(min-width:1024px){ #crust-rev-grid{ grid-template-columns:repeat(4,1fr); } }
+      .crust-rev-card { background:rgba(0,0,0,.70); border:1px solid rgba(255,255,255,.08); border-radius:1.5rem; padding:20px; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); box-shadow:0 0 40px rgba(245,158,11,.06),inset 0 1px 0 rgba(255,255,255,.04); transition:transform .2s; }
+      .crust-rev-card:hover{ transform:translateY(-2px); }
+      .crust-rev-label{ font-size:11px; letter-spacing:.26em; text-transform:uppercase; color:rgba(252,211,77,.70); font-weight:600; font-family:Inter,sans-serif; }
+      .crust-rev-value{ margin-top:12px; font-size:1.875rem; font-weight:600; color:#fff; font-family:Inter,sans-serif; line-height:1.1; }
+      .crust-rev-sub  { margin-top:12px; font-size:13px; color:#94a3b8; font-family:Inter,sans-serif; }
+      .crust-rev-icon { float:right; background:rgba(245,158,11,.10); border-radius:999px; padding:10px; color:#fde68a; margin-top:-2px; }
+
+      /* ── Waiter notification panel ─────────────────── */
+      #crust-waiter-panel { position:fixed; top:16px; right:16px; z-index:99999; width:320px; max-height:480px; background:rgba(10,10,10,.92); border:1px solid rgba(255,255,255,.10); border-radius:1.5rem; overflow:hidden; backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); box-shadow:0 8px 40px rgba(0,0,0,.6),0 0 0 1px rgba(245,158,11,.10); font-family:Inter,sans-serif; display:none; }
+      #crust-waiter-panel.has-calls{ display:block; }
+      .cwp-header{ display:flex; align-items:center; justify-content:space-between; padding:14px 16px 10px; border-bottom:1px solid rgba(255,255,255,.07); }
+      .cwp-title{ display:flex; align-items:center; gap:8px; }
+      .cwp-title-text{ font-size:13px; font-weight:700; color:#fcd34d; letter-spacing:.06em; text-transform:uppercase; }
+      .cwp-badge{ background:#ef4444; color:#fff; font-size:11px; font-weight:700; border-radius:999px; padding:1px 7px; min-width:20px; text-align:center; }
+      .cwp-calls{ max-height:380px; overflow-y:auto; padding:8px; }
+      .cwp-call{ display:flex; align-items:center; justify-content:space-between; gap:8px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.06); border-radius:12px; padding:12px 14px; margin-bottom:6px; animation:cwp-in .3s ease; }
+      @keyframes cwp-in{ from{opacity:0;transform:translateY(-8px)} to{opacity:1;transform:translateY(0)} }
+      .cwp-call-info{ flex:1; min-width:0; }
+      .cwp-call-table{ font-size:14px; font-weight:700; color:#fff; }
+      .cwp-call-time { font-size:12px; color:#64748b; margin-top:2px; }
+      .cwp-dismiss{ background:rgba(239,68,68,.15); border:1px solid rgba(239,68,68,.25); color:#f87171; font-size:11px; font-weight:600; border-radius:8px; padding:5px 10px; cursor:pointer; white-space:nowrap; flex-shrink:0; transition:background .15s; }
+      .cwp-dismiss:hover{ background:rgba(239,68,68,.30); }
+
+      /* ── Customer toast ────────────────────────────── */
+      #crust-customer-toast{ position:fixed; bottom:100px; left:50%; transform:translateX(-50%) translateY(20px); background:rgba(10,10,10,.92); border:1px solid rgba(252,211,77,.3); color:#fcd34d; padding:12px 24px; border-radius:999px; font-family:Inter,sans-serif; font-size:14px; font-weight:600; z-index:99999; opacity:0; pointer-events:none; transition:opacity .3s,transform .3s; box-shadow:0 4px 24px rgba(0,0,0,.5); }
+      #crust-customer-toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+      /* ── Mobile admin sidebar drawer ──────────────────
+         On screens < 1024px the aside becomes a slide-in
+         drawer so main content is always front-and-center */
+
+      /* Hide the sidebar off-screen on mobile */
+      @media (max-width: 1023px) {
+        /* Force the grid to a single column so <aside> and <main> stack;
+           React already sets grid-cols-1 on mobile, but we need to
+           make <aside> an overlay, not a stacked block */
+        .grid.min-h-screen.grid-cols-1.lg\\:grid-cols-\\[300px_1fr\\] {
+          display: block !important;
+        }
+        /* Sidebar becomes a fixed full-height drawer */
+        .grid.min-h-screen.grid-cols-1.lg\\:grid-cols-\\[300px_1fr\\] > aside {
+          position: fixed !important;
+          top: 0 !important;
+          left: 0 !important;
+          bottom: 0 !important;
+          width: 280px !important;
+          max-width: 85vw !important;
+          z-index: 77777 !important;
+          transform: translateX(-105%) !important;
+          transition: transform .28s cubic-bezier(.4,0,.2,1) !important;
+          overflow-y: auto !important;
+          -webkit-overflow-scrolling: touch !important;
+          border-right: 1px solid rgba(255,255,255,.12) !important;
+        }
+        /* Open state */
+        .grid.min-h-screen.grid-cols-1.lg\\:grid-cols-\\[300px_1fr\\] > aside.crust-drawer-open {
+          transform: translateX(0) !important;
+        }
+        /* Main content fills full screen */
+        .grid.min-h-screen.grid-cols-1.lg\\:grid-cols-\\[300px_1fr\\] > main {
+          min-height: 100vh !important;
+          padding-top: 64px !important; /* room for hamburger */
+        }
+      }
+      @media (min-width: 1024px) {
+        /* Restore desktop layout, hide mobile controls */
+        #crust-hamburger, #crust-drawer-backdrop { display: none !important; }
+      }
+
+      /* Hamburger button */
+      #crust-hamburger {
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        z-index: 88000;
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        background: rgba(10,10,10,.85);
+        border: 1px solid rgba(255,255,255,.12);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 4px 16px rgba(0,0,0,.5);
+        transition: background .15s;
+      }
+      #crust-hamburger:hover { background: rgba(30,30,30,.95); }
+      #crust-hamburger span {
+        display: block;
+        width: 20px;
+        height: 2px;
+        background: #fcd34d;
+        border-radius: 2px;
+        transition: all .2s;
+        position: relative;
+      }
+      #crust-hamburger span::before,
+      #crust-hamburger span::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        width: 100%;
+        height: 2px;
+        background: #fcd34d;
+        border-radius: 2px;
+        transition: all .2s;
+      }
+      #crust-hamburger span::before { top: -6px; }
+      #crust-hamburger span::after  { top:  6px; }
+      /* X state */
+      #crust-hamburger.open span { background: transparent; }
+      #crust-hamburger.open span::before { transform: rotate(45deg);  top: 0; }
+      #crust-hamburger.open span::after  { transform: rotate(-45deg); top: 0; }
+
+      /* Backdrop */
+      #crust-drawer-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 77000;
+        background: rgba(0,0,0,.6);
+        backdrop-filter: blur(2px);
+        -webkit-backdrop-filter: blur(2px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity .25s;
+      }
+      #crust-drawer-backdrop.show {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      /* Waiter panel: on mobile move below hamburger row */
+      @media (max-width: 1023px) {
+        #crust-waiter-panel {
+          top: 64px !important;
+          right: 8px !important;
+          width: calc(100vw - 16px) !important;
+          max-width: 340px !important;
+        }
+      }
+
+      /* Revenue cards: 1 column on very small screens */
+      @media (max-width: 479px) {
+        #crust-rev-grid { grid-template-columns: 1fr !important; }
+      }
+
+      /* Prevent horizontal scroll in admin tables */
+      @media (max-width: 1023px) {
+        main .overflow-x-auto, main table { max-width: 100%; }
+        main { overflow-x: hidden; }
+      }
+
+      /* ── Admin loading overlay ─────────────────────── */
+      #crust-admin-loader{ position:fixed; inset:0; z-index:88888; background:#050505; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; font-family:Inter,sans-serif; }
+      #crust-admin-loader .cal-logo{ font-size:28px; font-weight:700; color:#fcd34d; letter-spacing:.12em; }
+      #crust-admin-loader .cal-sub{ font-size:12px; color:#475569; letter-spacing:.2em; text-transform:uppercase; }
+      #crust-admin-loader .cal-bar-wrap{ width:180px; height:3px; background:rgba(255,255,255,.06); border-radius:999px; overflow:hidden; }
+      #crust-admin-loader .cal-bar{ height:100%; width:0%; background:linear-gradient(90deg,#f59e0b,#fcd34d); border-radius:999px; animation:cal-fill 1.8s ease forwards; }
+      @keyframes cal-fill{ 0%{width:0%} 60%{width:70%} 90%{width:90%} 100%{width:100%} }
+    </style>
+
+    <script>
+      (function () {
+        'use strict';
+
+        // ─────────────────────────────────────────────────────────────────────
+        // SECTION A: Supabase session helpers
+        // ─────────────────────────────────────────────────────────────────────
+        var SB_KEY = 'sb-wuzvqdpasuaivrwychfe-auth-token';
+
+        function getLocalSession() {
+          try {
+            var raw = localStorage.getItem(SB_KEY);
+            if (!raw) return null;
+            var obj = JSON.parse(raw);
+            if (!obj) return null;
+            var s = obj.currentSession || obj;
+            if (!s || !s.access_token) return null;
+            return s;
+          } catch (e) { return null; }
+        }
+
+        function isTokenFresh(s) {
+          if (!s || !s.expires_at) return false;
+          return s.expires_at * 1000 > Date.now() + 5 * 60 * 1000;
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // SECTION B: Admin fast-path loader
+        // ─────────────────────────────────────────────────────────────────────
+        var isAdminPath = window.location.pathname.startsWith('/admin');
+        var isLoginPath = window.location.pathname === '/login';
+
+        if (isAdminPath) {
+          var sess = getLocalSession();
+          if (!sess) {
+            window.history.replaceState({}, '', '/login');
+          } else {
+            var loader = document.createElement('div');
+            loader.id = 'crust-admin-loader';
+            loader.innerHTML =
+              '<div class="cal-logo">CRUST</div>' +
+              '<div class="cal-sub">Loading workspace\u2026</div>' +
+              '<div class="cal-bar-wrap"><div class="cal-bar"></div></div>';
+            document.body.appendChild(loader);
+          }
+        }
+
+        function removeAdminLoader() {
+          var el = document.getElementById('crust-admin-loader');
+          if (!el) return;
+          el.style.transition = 'opacity .25s';
+          el.style.opacity = '0';
+          setTimeout(function () { if (el && el.parentNode) el.parentNode.removeChild(el); }, 280);
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // SECTION C: URL → localStorage (QR table param)
+        // ─────────────────────────────────────────────────────────────────────
+        var params = new URLSearchParams(window.location.search);
+        var tableParam = params.get('table');
+        if (tableParam) {
+          localStorage.setItem('tableId', tableParam);
+          var targetPath = '/table/' + encodeURIComponent(tableParam);
+          if (window.location.pathname !== targetPath)
+            window.history.replaceState({}, '', targetPath);
+        }
+        var pathMatch = window.location.pathname.match(/^\/table\/([^/]+)/);
+        if (pathMatch) localStorage.setItem('tableId', decodeURIComponent(pathMatch[1]));
+
+        // ─────────────────────────────────────────────────────────────────────
+        // SECTION D: UID → Table Name cache
+        // ─────────────────────────────────────────────────────────────────────
+        var uidCache = {};
+        try { var _sc = localStorage.getItem('__uidTableCache'); if (_sc) uidCache = JSON.parse(_sc); } catch (e) {}
+        function saveCache() { try { localStorage.setItem('__uidTableCache', JSON.stringify(uidCache)); } catch (e) {} }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // SECTION E: Orders store + Revenue + Tab Title badge
+        // ─────────────────────────────────────────────────────────────────────
+        var allOrders = [];
+        var activeOrderCount = 0;
+
+        var ACTIVE_STATUSES = ['pending', 'preparing', 'confirmed', 'new'];
+
+        function updateTabTitle() {
+          var isAdmin = window.location.pathname.startsWith('/admin');
+          if (isAdmin && activeOrderCount > 0) {
+            document.title = '(' + activeOrderCount + ') Orders \u2014 CRUST Admin';
+          } else if (isAdmin) {
+            document.title = 'CRUST Admin Dashboard';
+          } else {
+            document.title = 'CRUST \u2013 The Street Food | Premium QR Ordering';
+          }
+        }
+
+        function computeRevenues(orders) {
+          var now = new Date(), ts = now.toDateString(), tm = now.getMonth(), ty = now.getFullYear();
+          var d = 0, m = 0, y = 0, a = 0;
+          orders.forEach(function (o) {
+            var amt = o.total || 0, dt = new Date(o.created_at);
+            a += amt;
+            if (dt.getFullYear() === ty) { y += amt; if (dt.getMonth() === tm) { m += amt; if (dt.toDateString() === ts) d += amt; } }
+          });
+          return { daily: d, monthly: m, yearly: y, allTime: a };
+        }
+        function fmtRs(v) { return '\u20b9' + Math.round(v).toLocaleString('en-IN'); }
+
+        var RUPEE_ICO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>';
+
+        function makeRevCard(label, id, val, sub) {
+          return '<div class="crust-rev-card"><div class="crust-rev-icon">' + RUPEE_ICO + '</div>' +
+            '<p class="crust-rev-label">' + label + '</p>' +
+            '<p class="crust-rev-value" id="' + id + '">' + val + '</p>' +
+            '<p class="crust-rev-sub">' + sub + '</p></div>';
+        }
+
+        function updateRevVals(r) {
+          var pairs = [['crust-rv-daily', r.daily], ['crust-rv-monthly', r.monthly],
+                       ['crust-rv-yearly', r.yearly], ['crust-rv-alltime', r.allTime]];
+          pairs.forEach(function (p) {
+            var el = document.getElementById(p[0]);
+            if (el) el.textContent = fmtRs(p[1]);
+          });
+        }
+
+        function isAdminDash() {
+          var p = window.location.pathname;
+          return p === '/admin' || p === '/admin/' || p.startsWith('/admin/dashboard');
+        }
+        function isAdminPage() { return window.location.pathname.startsWith('/admin'); }
+
+        // Revenue section inject — guarded by existence check, only updates text nodes (no structural DOM change = no observer loop)
+        function injectRevenueSection() {
+          if (!isAdminDash()) return;
+          var r = computeRevenues(allOrders);
+          var existing = document.getElementById('crust-revenue-section');
+          if (existing) {
+            updateRevVals(r);
+            return;
+          }
+          var container = document.querySelector('.space-y-8.pb-12');
+          if (!container) return;
+          var now = new Date();
+          var monthName = now.toLocaleString('default', { month: 'long' }) + ' ' + now.getFullYear();
+          var section = document.createElement('section');
+          section.id = 'crust-revenue-section';
+          section.innerHTML =
+            '<div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">' +
+              '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="rgba(252,211,77,.8)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>' +
+              '<p style="font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:rgba(252,211,77,.7);font-weight:600;font-family:Inter,sans-serif;margin:0;">Revenue Overview</p>' +
+            '</div>' +
+            '<div id="crust-rev-grid">' +
+              makeRevCard('Today', 'crust-rv-daily', fmtRs(r.daily), 'Daily earnings') +
+              makeRevCard('This Month', 'crust-rv-monthly', fmtRs(r.monthly), monthName) +
+              makeRevCard('This Year', 'crust-rv-yearly', fmtRs(r.yearly), 'Year ' + now.getFullYear()) +
+              makeRevCard('All Time', 'crust-rv-alltime', fmtRs(r.allTime), 'Since launch') +
+            '</div>';
+          container.insertBefore(section, container.firstChild);
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // SECTION F: Fetch interceptor
+        // ─────────────────────────────────────────────────────────────────────
+        var _fetch = window.fetch;
+
+        window.fetch = function (resource, init) {
+          var urlStr = typeof resource === 'string' ? resource
+                     : (resource && resource.url ? resource.url : '');
+          var method = (init && init.method) ? init.method.toUpperCase() : 'GET';
+          var isSB = urlStr.indexOf('supabase') !== -1;
+
+          // F1. SHORT-CIRCUIT token refresh if token still fresh
+          if (isSB && urlStr.indexOf('/auth/v1/token') !== -1 && method === 'POST') {
+            try {
+              var reqBody = (init && typeof init.body === 'string') ? init.body : '';
+              if (reqBody.indexOf('refresh_token') !== -1 && reqBody.indexOf('"email"') === -1) {
+                var ls = getLocalSession();
+                if (ls && isTokenFresh(ls)) {
+                  var fakeResp = {
+                    access_token: ls.access_token,
+                    token_type: 'bearer',
+                    expires_in: Math.max(1, Math.floor((ls.expires_at * 1000 - Date.now()) / 1000)),
+                    expires_at: ls.expires_at,
+                    refresh_token: ls.refresh_token,
+                    user: ls.user
+                  };
+                  return Promise.resolve(new Response(JSON.stringify(fakeResp), {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' }
+                  }));
+                }
+              }
+            } catch (e) {}
+          }
+
+          // F2. Cache table uid → name
+          if (isSB && urlStr.indexOf('/rest/v1/tables') !== -1 && method === 'GET') {
+            return _fetch.apply(this, arguments).then(function (resp) {
+              resp.clone().json().then(function (data) {
+                try {
+                  var rows = Array.isArray(data) ? data : (data ? [data] : []);
+                  rows.forEach(function (row) { if (row && row.id && row.name) uidCache[row.id] = row.name; });
+                  saveCache();
+                } catch (e) {}
+              }).catch(function () {});
+              return resp;
+            });
+          }
+
+          // F3. Capture orders for revenue + tab badge
+          if (isSB && urlStr.indexOf('/rest/v1/orders') !== -1 && method === 'GET') {
+            return _fetch.apply(this, arguments).then(function (resp) {
+              resp.clone().json().then(function (data) {
+                try {
+                  var rows = Array.isArray(data) ? data : (data ? [data] : []);
+                  if (rows.length > 0 && rows[0] && rows[0].created_at) {
+                    allOrders = rows;
+                    activeOrderCount = rows.filter(function (o) {
+                      var st = (o.status || '').toLowerCase();
+                      return ACTIVE_STATUSES.some(function (s) { return st.indexOf(s) !== -1; });
+                    }).length;
+                    updateTabTitle();
+                    // Use setTimeout so we don't trigger MutationObserver from fetch
+                    setTimeout(injectRevenueSection, 0);
+                  }
+                } catch (e) {}
+              }).catch(function () {});
+              return resp;
+            });
+          }
+
+          // F4. Replace UID with table name in order POST body
+          if (isSB && urlStr.indexOf('/rest/v1/orders') !== -1 && method === 'POST' && init && init.body) {
+            try {
+              var bodyStr = typeof init.body === 'string' ? init.body : null;
+              if (bodyStr) {
+                var parsed = JSON.parse(bodyStr);
+                var rows2 = Array.isArray(parsed) ? parsed : [parsed];
+                var changed = false;
+                rows2.forEach(function (row) {
+                  if (row && row.table_id) {
+                    row.table_id = uidCache[row.table_id] || uidCache[localStorage.getItem('tableId') || ''] || 'Unknown Table';
+                    changed = true;
+                  }
+                });
+                if (changed) {
+                  var ni = Object.assign({}, init, { body: JSON.stringify(Array.isArray(parsed) ? rows2 : rows2[0]) });
+                  return _fetch.call(this, resource, ni);
+                }
+              }
+            } catch (e) {}
+          }
+
+          return _fetch.apply(this, arguments);
+        };
+
+        // ─────────────────────────────────────────────────────────────────────
+        // SECTION G: Call Waiter intercept (customer side)
+        // ─────────────────────────────────────────────────────────────────────
+        function showCustomerToast(msg) {
+          var toast = document.getElementById('crust-customer-toast');
+          if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'crust-customer-toast';
+            document.body.appendChild(toast);
+          }
+          toast.textContent = msg;
+          toast.classList.add('show');
+          setTimeout(function () { toast.classList.remove('show'); }, 3000);
+        }
+
+        document.addEventListener('click', function (e) {
+          var btn = e.target && e.target.closest ? e.target.closest('button') : null;
+          if (!btn || (btn.textContent || '').indexOf('Call Waiter') === -1) return;
+          e.stopImmediatePropagation();
+          var tid = localStorage.getItem('tableId') || '';
+          var tname = uidCache[tid] || tid || 'Unknown Table';
+          _fetch('/api/waiter-call', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tableId: tid, tableName: tname })
+          }).catch(function () {});
+          showCustomerToast('\u2705 Waiter has been notified!');
+        }, true);
+
+        // ─────────────────────────────────────────────────────────────────────
+        // SECTION H: Admin waiter call panel
+        // ─────────────────────────────────────────────────────────────────────
+        var lastCallId = '0';
+        var pendingCalls = [];
+
+        function playBeep() {
+          try {
+            var ctx = new (window.AudioContext || window.webkitAudioContext)();
+            var osc = ctx.createOscillator(), gain = ctx.createGain();
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.type = 'sine'; osc.frequency.value = 880;
+            gain.gain.setValueAtTime(0.4, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+            osc.start(); osc.stop(ctx.currentTime + 0.6);
+          } catch (e) {}
+        }
+
+        function timeAgo(iso) {
+          var s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+          if (s < 60) return s + 's ago';
+          if (s < 3600) return Math.floor(s / 60) + 'm ago';
+          return Math.floor(s / 3600) + 'h ago';
+        }
+
+        function renderWaiterPanel() {
+          var panel = document.getElementById('crust-waiter-panel');
+          if (!panel) return;
+          var active = pendingCalls.filter(function (c) { return c.status === 'pending'; });
+          if (active.length === 0) { panel.classList.remove('has-calls'); return; }
+          panel.classList.add('has-calls');
+          var badge = panel.querySelector('.cwp-badge');
+          if (badge) badge.textContent = active.length;
+          var list = panel.querySelector('.cwp-calls');
+          if (!list) return;
+          list.innerHTML = '';
+          active.forEach(function (call) {
+            var item = document.createElement('div');
+            item.className = 'cwp-call';
+            item.innerHTML =
+              '<div class="cwp-call-info">' +
+                '<div class="cwp-call-table">\uD83D\uDCCB ' + call.tableName + '</div>' +
+                '<div class="cwp-call-time">' + timeAgo(call.time) + '</div>' +
+              '</div>' +
+              '<button class="cwp-dismiss" data-id="' + call.id + '">Dismiss</button>';
+            list.appendChild(item);
+          });
+        }
+
+        function ensureWaiterPanel() {
+          if (!isAdminPage()) return;
+          if (document.getElementById('crust-waiter-panel')) return;
+          var panel = document.createElement('div');
+          panel.id = 'crust-waiter-panel';
+          panel.innerHTML =
+            '<div class="cwp-header">' +
+              '<div class="cwp-title">' +
+                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fcd34d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>' +
+                '<span class="cwp-title-text">Waiter Calls</span>' +
+              '</div>' +
+              '<span class="cwp-badge">0</span>' +
+            '</div>' +
+            '<div class="cwp-calls"></div>';
+          document.body.appendChild(panel);
+          panel.addEventListener('click', function (e) {
+            var btn = e.target.closest('.cwp-dismiss');
+            if (!btn) return;
+            var id = btn.getAttribute('data-id');
+            _fetch('/api/waiter-call/' + id + '/resolve', { method: 'PATCH' }).catch(function () {});
+            var c = pendingCalls.find(function (x) { return x.id === id; });
+            if (c) c.status = 'resolved';
+            renderWaiterPanel();
+          });
+        }
+
+        function pollWaiterCalls() {
+          if (!isAdminPage()) { setTimeout(pollWaiterCalls, 5000); return; }
+          ensureWaiterPanel();
+          _fetch('/api/waiter-calls')
+            .then(function (r) { return r.json(); })
+            .then(function (calls) {
+              if (!calls || !calls.length) { setTimeout(pollWaiterCalls, 5000); return; }
+              var hadNew = false;
+              calls.forEach(function (c) {
+                if (!pendingCalls.find(function (x) { return x.id === c.id; })) {
+                  pendingCalls.unshift(c); hadNew = true;
+                }
+                if (c.id > lastCallId) lastCallId = c.id;
+              });
+              if (hadNew) playBeep();
+              renderWaiterPanel();
+              setTimeout(pollWaiterCalls, 5000);
+            })
+            .catch(function () { setTimeout(pollWaiterCalls, 5000); });
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // SECTION I: Hide TABLE badge on customer pages
+        // ─────────────────────────────────────────────────────────────────────
+        function hideTableBadge() {
+          if (!/^\/table\//.test(window.location.pathname)) return;
+          document.querySelectorAll('header').forEach(function (h) {
+            var b = h.querySelector('.text-right.glass');
+            if (b) b.style.setProperty('display', 'none', 'important');
+          });
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // SECTION I-2: Mobile admin drawer (hamburger menu)
+        // ─────────────────────────────────────────────────────────────────────
+        var drawerOpen = false;
+
+        function getAdminAside() {
+          // Find the aside inside the admin grid wrapper
+          var grid = document.querySelector('.grid.min-h-screen.grid-cols-1');
+          return grid ? grid.querySelector('aside') : null;
+        }
+
+        function openDrawer() {
+          var aside = getAdminAside();
+          var backdrop = document.getElementById('crust-drawer-backdrop');
+          var btn = document.getElementById('crust-hamburger');
+          if (aside) aside.classList.add('crust-drawer-open');
+          if (backdrop) backdrop.classList.add('show');
+          if (btn) btn.classList.add('open');
+          drawerOpen = true;
+          document.body.style.overflow = 'hidden';
+        }
+
+        function closeDrawer() {
+          var aside = getAdminAside();
+          var backdrop = document.getElementById('crust-drawer-backdrop');
+          var btn = document.getElementById('crust-hamburger');
+          if (aside) aside.classList.remove('crust-drawer-open');
+          if (backdrop) backdrop.classList.remove('show');
+          if (btn) btn.classList.remove('open');
+          drawerOpen = false;
+          document.body.style.overflow = '';
+        }
+
+        function ensureMobileDrawer() {
+          if (!isAdminPage()) return;
+          if (document.getElementById('crust-hamburger')) return;
+
+          // Backdrop
+          var backdrop = document.createElement('div');
+          backdrop.id = 'crust-drawer-backdrop';
+          backdrop.addEventListener('click', closeDrawer);
+          document.body.appendChild(backdrop);
+
+          // Hamburger button
+          var btn = document.createElement('button');
+          btn.id = 'crust-hamburger';
+          btn.setAttribute('aria-label', 'Open menu');
+          btn.innerHTML = '<span></span>';
+          btn.addEventListener('click', function () {
+            drawerOpen ? closeDrawer() : openDrawer();
+          });
+          document.body.appendChild(btn);
+
+          // Close drawer when a nav link inside the drawer is tapped
+          document.addEventListener('click', function (e) {
+            if (!drawerOpen) return;
+            var aside = getAdminAside();
+            if (!aside) return;
+            var link = e.target && e.target.closest ? e.target.closest('a') : null;
+            if (link && aside.contains(link)) {
+              setTimeout(closeDrawer, 120); // small delay so route change feels smooth
+            }
+          });
+
+          // Close drawer on Escape key
+          document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && drawerOpen) closeDrawer();
+          });
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // SECTION J: DOM watcher — guards against re-entrancy to prevent loops
+        // ─────────────────────────────────────────────────────────────────────
+        var _domBusy = false;
+
+        function onDOMChange() {
+          // CRITICAL: if we're already inside a DOM mutation handler, skip.
+          // This prevents the infinite loop where our own DOM writes
+          // re-trigger the MutationObserver callback.
+          if (_domBusy) return;
+          _domBusy = true;
+
+          try {
+            hideTableBadge();
+            updateTabTitle();
+
+            // Remove our admin loader once React has rendered real content
+            if (document.getElementById('crust-admin-loader') && isAdminPage()) {
+              var root = document.getElementById('root');
+              if (root && root.querySelectorAll('input, button, nav').length > 2) {
+                removeAdminLoader();
+              }
+            }
+
+            // Waiter panel (only creates panel element once, no loop risk)
+            if (isAdminPage()) ensureWaiterPanel();
+
+            // Mobile drawer (only creates elements once)
+            if (isAdminPage()) ensureMobileDrawer();
+
+          } finally {
+            // Always release the lock, even if an error occurs
+            _domBusy = false;
+          }
+        }
+
+        function startWatcher() {
+          var root = document.getElementById('root');
+          if (!root) { setTimeout(startWatcher, 50); return; }
+
+          var obs = new MutationObserver(function () {
+            // Use requestAnimationFrame so our handler runs AFTER React's
+            // batch of DOM writes — one call per frame, not per mutation
+            requestAnimationFrame(onDOMChange);
+          });
+          obs.observe(root, { childList: true, subtree: true });
+
+          // Safety: remove admin loader after 3.5s no matter what
+          setTimeout(removeAdminLoader, 3500);
+
+          // Start polling for waiter calls
+          setTimeout(pollWaiterCalls, 1500);
+
+          // Initial run
+          setTimeout(onDOMChange, 400);
+        }
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', startWatcher);
+        } else {
+          startWatcher();
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // SECTION K: SPA navigation handler
+        // ─────────────────────────────────────────────────────────────────────
+        var _push = history.pushState;
+        var _rep  = history.replaceState;
+
+        function onNav() {
+          updateTabTitle();
+          setTimeout(onDOMChange, 300);
+          setTimeout(injectRevenueSection, 700);
+        }
+
+        history.pushState    = function () { _push.apply(this, arguments);  onNav(); };
+        history.replaceState = function () { _rep.apply(this, arguments);   onNav(); };
+        window.addEventListener('popstate', onNav);
+
+      })();
+    </script>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         CRUST PAYMENT MODAL v2 — fetch-level intercept + UPI deep links
+         ═══════════════════════════════════════════════════════════════ -->
+    <style>
+      /* ── Payment Modal Base ─────────────────────────────────────── */
+      #crust-pay-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 999999;
+        background: rgba(0,0,0,.78);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        align-items: center;
+        justify-content: center;
+        font-family: Inter, sans-serif;
+        padding: 16px;
+        overflow-y: auto;
+      }
+      #crust-pay-overlay.show { display: flex; }
+
+      #crust-pay-modal {
+        background: #0f0f0f;
+        border: 1px solid rgba(255,255,255,.10);
+        border-radius: 24px;
+        width: 100%;
+        max-width: 400px;
+        overflow: hidden;
+        box-shadow: 0 24px 80px rgba(0,0,0,.8), 0 0 0 1px rgba(245,158,11,.08);
+        animation: paySlideUp .28s cubic-bezier(.34,1.2,.64,1);
+        margin: auto;
+      }
+      @keyframes paySlideUp {
+        from { opacity:0; transform:translateY(32px) scale(.96); }
+        to   { opacity:1; transform:translateY(0)   scale(1);    }
+      }
+
+      /* Header */
+      #crust-pay-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 22px 14px;
+        border-bottom: 1px solid rgba(255,255,255,.07);
+        gap: 12px;
+      }
+      #crust-pay-title {
+        font-size: 15px;
+        font-weight: 700;
+        color: #fff;
+        letter-spacing: .01em;
+      }
+      #crust-pay-subtitle {
+        font-size: 12px;
+        color: #64748b;
+        margin-top: 2px;
+      }
+      #cp-header-amount {
+        background: rgba(245,158,11,.12);
+        border: 1px solid rgba(245,158,11,.25);
+        border-radius: 10px;
+        padding: 5px 12px;
+        font-size: 15px;
+        font-weight: 700;
+        color: #fcd34d;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      #crust-pay-close {
+        width: 30px; height: 30px;
+        border-radius: 50%;
+        background: rgba(255,255,255,.07);
+        border: none;
+        color: #94a3b8;
+        font-size: 16px;
+        line-height: 1;
+        cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0;
+        transition: background .15s, color .15s;
+      }
+      #crust-pay-close:hover { background: rgba(255,255,255,.14); color: #fff; }
+
+      /* Body */
+      #crust-pay-body { padding: 20px; }
+
+      /* Steps */
+      .cp-step { display: none; }
+      .cp-step.active { display: block; }
+
+      /* ── Step 1 ─────────────────────────────────────────────────── */
+      .cp-choice-label {
+        font-size: 11px;
+        letter-spacing: .18em;
+        text-transform: uppercase;
+        color: rgba(252,211,77,.7);
+        font-weight: 600;
+        margin-bottom: 14px;
+      }
+      .cp-choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+      .cp-choice-btn {
+        background: rgba(255,255,255,.04);
+        border: 1.5px solid rgba(255,255,255,.09);
+        border-radius: 16px;
+        padding: 18px 12px;
+        text-align: center;
+        cursor: pointer;
+        transition: all .18s;
+        color: #fff;
+      }
+      .cp-choice-btn:hover { border-color: rgba(245,158,11,.5); background: rgba(245,158,11,.07); transform: translateY(-2px); }
+      .cp-choice-btn.pay-now-btn:hover { border-color: rgba(34,197,94,.5); background: rgba(34,197,94,.07); }
+      .cp-choice-icon { font-size: 26px; margin-bottom: 8px; }
+      .cp-choice-title { font-size: 13px; font-weight: 700; color: #fff; }
+      .cp-choice-desc { font-size: 11px; color: #64748b; margin-top: 3px; line-height: 1.4; }
+
+      /* ── Step 2 ─────────────────────────────────────────────────── */
+      /* QR / UPI section */
+      #cp-upi-section {
+        background: rgba(255,255,255,.03);
+        border: 1px solid rgba(255,255,255,.07);
+        border-radius: 14px;
+        padding: 16px;
+        text-align: center;
+      }
+
+      #cp-qr-wrap {
+        position: relative;
+        display: inline-block;
+        margin-bottom: 10px;
+      }
+      #cp-qr-img {
+        width: 190px; height: 190px;
+        object-fit: contain;
+        border-radius: 10px;
+        background: #fff;
+        padding: 6px;
+        display: block;
+      }
+      #cp-qr-amt-badge {
+        position: absolute;
+        bottom: -8px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #0f0f0f;
+        border: 1.5px solid rgba(245,158,11,.4);
+        border-radius: 20px;
+        padding: 3px 12px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #fcd34d;
+        white-space: nowrap;
+      }
+
+      #cp-upi-id { font-size: 12px; color: #94a3b8; margin: 16px 0 3px; }
+      #cp-upi-id strong { color: #fcd34d; font-weight: 600; }
+      #cp-scan-hint { font-size: 11px; color: #475569; margin-bottom: 12px; }
+
+      /* Open App button */
+      #cp-open-app-btn {
+        display: block;
+        width: 100%;
+        padding: 12px;
+        border-radius: 12px;
+        border: none;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        font-family: Inter, sans-serif;
+        background: linear-gradient(135deg,#3b82f6,#2563eb);
+        color: #fff;
+        box-shadow: 0 4px 16px rgba(59,130,246,.3);
+        margin-top: 10px;
+        margin-bottom: 8px;
+        transition: all .18s;
+        text-align: center;
+        text-decoration: none;
+        box-sizing: border-box;
+      }
+      #cp-open-app-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(59,130,246,.4); }
+
+      /* Confirm buttons */
+      .cp-confirm-btn {
+        width: 100%;
+        padding: 13px;
+        border-radius: 13px;
+        border: none;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        font-family: Inter, sans-serif;
+        letter-spacing: .02em;
+        transition: all .18s;
+        margin-top: 6px;
+      }
+      .cp-confirm-btn.green { background: linear-gradient(135deg,#22c55e,#16a34a); color:#fff; box-shadow:0 4px 18px rgba(34,197,94,.3); }
+      .cp-confirm-btn.green:hover { transform:translateY(-1px); box-shadow:0 6px 22px rgba(34,197,94,.4); }
+
+      /* Back button */
+      .cp-back-btn {
+        background: transparent; border: none;
+        color: #64748b; font-size: 13px; cursor: pointer;
+        display: flex; align-items: center; gap: 5px;
+        padding: 0; margin-bottom: 14px;
+        font-family: Inter, sans-serif; transition: color .15s;
+      }
+      .cp-back-btn:hover { color: #fcd34d; }
+
+      /* Step 3 success */
+      #cp-success-step { text-align: center; padding: 8px 0 4px; }
+      #cp-success-icon { font-size: 52px; margin-bottom: 10px; }
+      #cp-success-title { font-size: 19px; font-weight: 700; color: #fff; margin-bottom: 6px; }
+      #cp-success-sub { font-size: 13px; color: #64748b; line-height: 1.5; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <!-- Payment Overlay -->
+    <div id="crust-pay-overlay">
+      <div id="crust-pay-modal">
+
+        <!-- Header -->
+        <div id="crust-pay-header">
+          <div>
+            <div id="crust-pay-title">Complete Your Order</div>
+            <div id="crust-pay-subtitle">Choose how you'd like to pay</div>
+          </div>
+          <div id="cp-header-amount" style="display:none;">₹0</div>
+          <button id="crust-pay-close">✕</button>
+        </div>
+
+        <!-- Body -->
+        <div id="crust-pay-body">
+
+          <!-- STEP 1: Pay Now / Pay Later -->
+          <div class="cp-step active" id="cp-step-1">
+            <p class="cp-choice-label">Payment Option</p>
+            <div class="cp-choice-grid">
+              <div class="cp-choice-btn pay-now-btn" id="cp-btn-pay-now">
+                <div class="cp-choice-icon">💳</div>
+                <div class="cp-choice-title">Pay Now</div>
+                <div class="cp-choice-desc">Google Pay, PhonePe, Paytm & UPI</div>
+              </div>
+              <div class="cp-choice-btn pay-later-btn" id="cp-btn-pay-later">
+                <div class="cp-choice-icon">🕐</div>
+                <div class="cp-choice-title">Pay Later</div>
+                <div class="cp-choice-desc">Pay at the counter after eating</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 2: UPI Pay -->
+          <div class="cp-step" id="cp-step-2">
+            <button class="cp-back-btn" id="cp-back-btn">← Back</button>
+            <div id="cp-upi-section">
+              <div id="cp-qr-wrap">
+                <img id="cp-qr-img" src="/assets/upi-qr.png" alt="UPI QR" />
+                <div id="cp-qr-amt-badge">₹0</div>
+              </div>
+              <p id="cp-upi-id" style="margin-top:18px;">UPI ID: <strong>anaasmohammad614@oksbi</strong></p>
+              <p id="cp-scan-hint">Scan with any UPI app · or tap button below</p>
+              <a id="cp-open-app-btn" href="#" target="_blank">📲 Open UPI App to Pay</a>
+              <button class="cp-confirm-btn green" id="cp-paid-btn">I've Paid — Confirm Order ✓</button>
+            </div>
+          </div>
+
+          <!-- STEP 3: Success -->
+          <div class="cp-step" id="cp-step-3">
+            <div id="cp-success-step">
+              <div id="cp-success-icon">🎉</div>
+              <div id="cp-success-title">Order Placed!</div>
+              <div id="cp-success-sub">Your order has been sent to the kitchen.<br/>We'll have it ready shortly.</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        /* ── DOM refs ───────────────────────────────────────── */
+        var overlay      = document.getElementById('crust-pay-overlay');
+        var closeBtn     = document.getElementById('crust-pay-close');
+        var step1        = document.getElementById('cp-step-1');
+        var step2        = document.getElementById('cp-step-2');
+        var step3        = document.getElementById('cp-step-3');
+        var payNowBtn    = document.getElementById('cp-btn-pay-now');
+        var payLaterBtn  = document.getElementById('cp-btn-pay-later');
+        var backBtn      = document.getElementById('cp-back-btn');
+        var paidBtn      = document.getElementById('cp-paid-btn');
+        var openAppBtn   = document.getElementById('cp-open-app-btn');
+        var subtitle     = document.getElementById('crust-pay-subtitle');
+        var successSub   = document.getElementById('cp-success-sub');
+        var headerAmt    = document.getElementById('cp-header-amount');
+        var qrImg        = document.getElementById('cp-qr-img');
+        var qrAmtBadge   = document.getElementById('cp-qr-amt-badge');
+
+        /* ── UPI config ─────────────────────────────────────── */
+        var UPI_VPA  = 'anaasmohammad614@oksbi';
+        var UPI_NAME = 'Mohammad%20Anas';
+        var UPI_NOTE = 'CRUST%20Food%20Order';
+
+        /* ── State ──────────────────────────────────────────── */
+        var _realFetch      = window.fetch;
+        var _pendingResolve = null;
+        var _pendingResource= null;
+        var _pendingInit    = null;
+        var _orderTotal     = 0;
+        var _myUidCache     = {};
+
+        /* ── Show / Hide overlay ────────────────────────────── */
+        function showOverlay() { overlay.classList.add('show'); }
+        function hideOverlay() { overlay.classList.remove('show'); resetSteps(); }
+
+        /* ── Step navigation ────────────────────────────────── */
+        function goStep(n) {
+          step1.classList.toggle('active', n === 1);
+          step2.classList.toggle('active', n === 2);
+          step3.classList.toggle('active', n === 3);
+        }
+        function resetSteps() {
+          goStep(1);
+          subtitle.textContent = 'Choose how you\'d like to pay';
+        }
+
+        /* ── UPI helpers ────────────────────────────────────── */
+        function buildUpiLink(amt) {
+          return 'upi://pay?pa=' + UPI_VPA + '&pn=' + UPI_NAME +
+                 '&am=' + amt.toFixed(2) + '&cu=INR&tn=' + UPI_NOTE;
+        }
+        function buildQrUrl(amt) {
+          return 'https://api.qrserver.com/v1/create-qr-code/?size=200x200' +
+                 '&color=000000&bgcolor=ffffff&data=' + encodeURIComponent(buildUpiLink(amt));
+        }
+
+        /* ── Apply order total to UI ────────────────────────── */
+        function applyTotal(amt) {
+          var fmt = '₹' + Math.round(amt);
+          if (headerAmt)  { headerAmt.textContent = fmt; headerAmt.style.display = ''; }
+          if (qrAmtBadge)   qrAmtBadge.textContent = fmt;
+          if (qrImg)        qrImg.src = buildQrUrl(amt);
+          if (openAppBtn)   openAppBtn.href = buildUpiLink(amt);
+        }
+
+        /* ── Release held order fetch ───────────────────────── */
+        function releaseOrder() {
+          if (_pendingResolve) { _pendingResolve(); _pendingResolve = null; }
+        }
+
+        /* ── Toast ──────────────────────────────────────────── */
+        function showToast(msg) {
+          var t = document.getElementById('crust-customer-toast');
+          if (!t) { t = document.createElement('div'); t.id = 'crust-customer-toast'; document.body.appendChild(t); }
+          t.textContent = msg;
+          t.classList.add('show');
+          setTimeout(function () { t.classList.remove('show'); }, 3500);
+        }
+
+        /* ────────────────────────────────────────────────────────────
+           FETCH INTERCEPTOR
+           1. Tables GET  → build UUID→name cache (fixes table names)
+           2. Orders POST → extract total, hold request, show modal
+        ──────────────────────────────────────────────────────────── */
+        window.fetch = function (resource, init) {
+          var urlStr = typeof resource === 'string' ? resource : (resource && resource.url ? resource.url : '');
+          var method = (init && init.method) ? init.method.toUpperCase() : 'GET';
+          var isSB   = urlStr.indexOf('supabase') !== -1;
+
+          /* 1 ── Cache table UUID→name ───────────────────────── */
+          if (isSB && urlStr.indexOf('/rest/v1/tables') !== -1 && method === 'GET') {
+            return _realFetch.apply(window, arguments).then(function (resp) {
+              resp.clone().json().then(function (data) {
+                try {
+                  var rows = Array.isArray(data) ? data : (data ? [data] : []);
+                  rows.forEach(function (r) { if (r && r.id && r.name) _myUidCache[r.id] = r.name; });
+                } catch (e) {}
+              }).catch(function () {});
+              return resp;
+            });
+          }
+
+          /* 2 ── Intercept order POST ─────────────────────────── */
+          if (isSB && urlStr.indexOf('/rest/v1/orders') !== -1 && method === 'POST' && init && init.body) {
+            try {
+              var bodyStr = typeof init.body === 'string' ? init.body : JSON.stringify(init.body);
+              var parsed  = JSON.parse(bodyStr);
+              var row     = Array.isArray(parsed) ? parsed[0] : parsed;
+              if (row) {
+                if (row.total) _orderTotal = parseFloat(row.total) || 0;
+                var tid      = row.table_id || '';
+                var resolved = _myUidCache[tid]
+                             || localStorage.getItem('__resolvedTable')
+                             || (tid.indexOf('-') === -1 ? tid : null);
+                if (resolved) {
+                  row.table_id = resolved;
+                  var ni = Object.assign({}, init, { body: JSON.stringify(Array.isArray(parsed) ? [row] : row) });
+                  _pendingInit = ni;
+                } else {
+                  _pendingInit = init;
+                }
+              } else { _pendingInit = init; }
+            } catch (e) { _pendingInit = init; }
+
+            _pendingResource = resource;
+            return new Promise(function (resolve) {
+              _pendingResolve = function () {
+                resolve(_realFetch.call(window, _pendingResource, _pendingInit));
+              };
+              applyTotal(_orderTotal);
+              resetSteps();
+              showOverlay();
+            });
+          }
+
+          return _realFetch.apply(window, arguments);
+        };
+
+        /* ── STEP 1: Pay Later ──────────────────────────────── */
+        payLaterBtn.addEventListener('click', function () {
+          hideOverlay();
+          releaseOrder();
+          showToast('✅ Order placed! Pay at the counter.');
+        });
+
+        /* ── STEP 1: Pay Now → Step 2 ───────────────────────── */
+        payNowBtn.addEventListener('click', function () {
+          subtitle.textContent = 'Scan QR or tap to open a UPI app';
+          goStep(2);
+        });
+
+        /* ── STEP 2: Back ───────────────────────────────────── */
+        backBtn.addEventListener('click', function () {
+          subtitle.textContent = 'Choose how you\'d like to pay';
+          goStep(1);
+        });
+
+        /* ── STEP 2: "I've Paid" confirm ─────────────────────── */
+        paidBtn.addEventListener('click', function () {
+          successSub.innerHTML = 'Your order has been sent to the kitchen.<br/>Payment received — thank you! 🙌';
+          goStep(3);
+          releaseOrder();
+          setTimeout(hideOverlay, 2800);
+        });
+
+        /* ── Close / backdrop → treat as Pay Later ───────────── */
+        closeBtn.addEventListener('click', function () { hideOverlay(); releaseOrder(); });
+        overlay.addEventListener('click', function (e) {
+          if (e.target === overlay) { hideOverlay(); releaseOrder(); }
+        });
+
+        /* ── Cache table name from URL path ─────────────────── */
+        (function () {
+          var m = window.location.pathname.match(/^\/table\/([^/]+)/);
+          if (m) {
+            var tval = decodeURIComponent(m[1]);
+            if (tval && tval.indexOf('-') === -1) {
+              localStorage.setItem('__resolvedTable', tval);
+            }
+          }
+        })();
+
+      })();
+
+    </script>
+
+    <!-- ── Print Bill ──────────────────────────────────────────────────────── -->
+    <script>
+      (function () {
+        'use strict';
+
+        var _fetchPrint = window.fetch;
+        var _lastItems  = null;
+        var _lastTable  = '';
+        var _lastNotes  = '';
+        var _lastTotal  = 0;
+
+        window.fetch = function (resource, init) {
+          var urlStr  = typeof resource === 'string' ? resource : (resource && resource.url ? resource.url : '');
+          var method  = (init && init.method) ? init.method.toUpperCase() : 'GET';
+          var isSB    = urlStr.indexOf('supabase') !== -1;
+
+          // 1. Capture order header (table name + notes)
+          if (isSB && urlStr.indexOf('/rest/v1/orders') !== -1 && method === 'POST' && init && init.body) {
+            try {
+              var ob = JSON.parse(typeof init.body === 'string' ? init.body : '{}');
+              var row = Array.isArray(ob) ? ob[0] : ob;
+              _lastTable = row.table_id || localStorage.getItem('tableId') || 'Table';
+              _lastNotes = row.notes   || '';
+            } catch (e) {}
+
+            return _fetchPrint.apply(this, arguments).then(function (resp) {
+              resp.clone().json().then(function (data) {
+                try {
+                  var id = Array.isArray(data) ? (data[0] && data[0].id) : (data && data.id);
+                  if (id) setTimeout(_triggerPrint, 500);
+                } catch (e) {}
+              }).catch(function () {});
+              return resp;
+            });
+          }
+
+          // 2. Capture order_items (item names, qty, price)
+          if (isSB && urlStr.indexOf('/rest/v1/order_items') !== -1 && method === 'POST' && init && init.body) {
+            try {
+              var ib = JSON.parse(typeof init.body === 'string' ? init.body : '[]');
+              _lastItems = Array.isArray(ib) ? ib : [ib];
+              _lastTotal = _lastItems.reduce(function (s, i) { return s + (i.price || 0) * (i.qty || 1); }, 0);
+            } catch (e) {}
+          }
+
+          return _fetchPrint.apply(this, arguments);
+        };
+
+        function _triggerPrint() {
+          if (!_lastItems || _lastItems.length === 0) return;
+          _openReceipt(_lastTable, _lastItems, _lastTotal, _lastNotes);
+          _lastItems = null;
+        }
+
+        function _openReceipt(table, items, total, notes) {
+          var now     = new Date();
+          var dateStr = now.toLocaleDateString('en-IN') + '   ' +
+                        now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+
+          var rows = items.map(function (it) {
+            var amt = Math.round((it.price || 0) * (it.qty || 1));
+            return '<tr>' +
+              '<td style="padding:4px 2px">' + (it.name || '-') + '</td>' +
+              '<td style="text-align:center;padding:4px 6px">' + (it.qty || 1) + '</td>' +
+              '<td style="text-align:right;padding:4px 2px">&#8377;' + amt + '</td>' +
+            '</tr>';
+          }).join('');
+
+          var html =
+            '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Bill – CRUST</title>' +
+            '<style>' +
+              'body{font-family:"Courier New",monospace;width:320px;margin:0 auto;padding:16px 8px;font-size:13px;color:#000}' +
+              'h2{text-align:center;font-size:20px;margin:0 0 2px;letter-spacing:.12em}' +
+              '.tagline{text-align:center;font-size:11px;color:#555;margin-bottom:4px}' +
+              '.dash{border:none;border-top:1px dashed #000;margin:8px 0}' +
+              '.meta{font-size:12px;margin:3px 0}' +
+              'table{width:100%;border-collapse:collapse;margin-top:6px}' +
+              'th{font-size:11px;text-transform:uppercase;border-bottom:1px solid #000;padding:3px 2px;text-align:left}' +
+              'th:nth-child(2){text-align:center}th:last-child{text-align:right}' +
+              '.total-row td{font-weight:bold;font-size:15px;border-top:1px solid #000;padding-top:6px}' +
+              '.total-row td:last-child{text-align:right}' +
+              '.footer{text-align:center;font-size:11px;color:#555;margin-top:14px;line-height:1.6}' +
+              '@media print{body{padding:0}}' +
+            '</style></head><body>' +
+            '<h2>CRUST</h2>' +
+            '<p class="tagline">The Street Food</p>' +
+            '<hr class="dash">' +
+            '<p class="meta"><b>Table :</b> ' + table + '</p>' +
+            '<p class="meta"><b>Date  :</b> ' + dateStr + '</p>' +
+            (notes ? '<p class="meta"><b>Notes :</b> ' + notes + '</p>' : '') +
+            '<hr class="dash">' +
+            '<table>' +
+              '<thead><tr><th>Item</th><th>Qty</th><th>Amt</th></tr></thead>' +
+              '<tbody>' + rows + '</tbody>' +
+              '<tfoot><tr class="total-row"><td colspan="2">TOTAL</td><td>&#8377;' + Math.round(total) + '</td></tr></tfoot>' +
+            '</table>' +
+            '<hr class="dash">' +
+            '<p class="footer">Thank you for visiting!<br>CRUST – The Street Food</p>' +
+            '</body></html>';
+
+          var win = window.open('', '_blank', 'width=420,height=620,menubar=no,toolbar=no');
+          if (win) {
+            win.document.write(html);
+            win.document.close();
+            win.focus();
+            setTimeout(function () {
+              win.print();
+              win.onafterprint = function () { win.close(); };
+            }, 300);
+          }
+        }
+
+      })();
+    </script>
+  </body>
+</html>
